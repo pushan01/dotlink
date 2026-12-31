@@ -76,7 +76,8 @@ def test_file_roundtrip(tmp_path, monkeypatch):
         == payload
     )
     assert call("attachment_get", turn_id=t, attachment_id="another")["isError"]
-    call("attachment_send", **f, request_id="forward")
+    g.discard("wechat.send")
+    call("attachment_send", **f, attempt_id=r["attempt_id"], request_id="forward")
     assert len(sent) == 2 and sent[1]["file_item"]["file_name"] == "测试.pdf"
     s.db.execute("update turns set state='completed'")
     with pytest.raises(PermissionError):

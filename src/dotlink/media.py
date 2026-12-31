@@ -168,7 +168,7 @@ def upload(b, raw, filename=None):
     )
 
 
-def send(s, a, g):
+def send(s, a, g, *, reply=None):
     from . import outbound
 
     binding = s.get("binding")
@@ -180,4 +180,6 @@ def send(s, a, g):
         raw = base64.b64decode(read(s, a.get("turn_id"), g, a["attachment_id"])["data"])
     else:
         raise ValueError("provide one image source")
-    return outbound.send(s, "[image]", a["request_id"], image=raw, expected=binding)
+    return outbound.send(
+        s, "[image]", a["request_id"], image=raw, expected=binding, reply=reply
+    )

@@ -118,7 +118,7 @@ def read(s, a, g):
     )
 
 
-def send(s, a, g):
+def send(s, a, g, *, reply=None):
     from . import outbound
 
     b = s.get("binding")
@@ -143,5 +143,5 @@ def send(s, a, g):
     else:
         raise ValueError("one file source required")
     return outbound.send(
-        s, "[file]", a["request_id"], image=raw, filename=name, expected=b
+        s, "[file]", a["request_id"], image=raw, filename=name, expected=b, reply=reply
     )

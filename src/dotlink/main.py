@@ -85,7 +85,7 @@ def service(s, public, *, local_port=None):
             and r.headers.get("authorization", "").startswith("Bearer ")
         ):
             try:
-                if "wechat.send" in api.state.authorize(r):
+                if {"wechat.send", "wechat.reply"}.intersection(api.state.authorize(r)):
                     limit = 2900000
             except Exception:
                 pass

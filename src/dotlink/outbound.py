@@ -1,4 +1,4 @@
-"""Owner-only sends independent of the conversation queue."""
+"""Owner-only delivery, optionally bound to a claimed conversation turn."""
 
 from .chunks import split_text
 import hashlib
@@ -12,20 +12,61 @@ def setup(s):
         d.execute(
             "create table if not exists outtext(cid text primary key,content blob,topic integer,sid text,at integer)"
         )
+        d.execute(
+            "create table if not exists attachment_replies(cid text primary key,turn text not null,kind text not null)"
+        )
+        d.execute(
+            "create index if not exists attachment_turn on attachment_replies(turn)"
+        )
         d.execute("""create table if not exists outbound(
           req text primary key, bid text not null, fingerprint text not null,
           cid text unique not null, state text not null, at integer not null,
           used_context integer not null)""")
 
 
-def send(s, text, request_id, *, image=None, filename=None, expected=None):
+def reply_context(s, d, reply):
+    from .turns import context
+
+    turn, attempt, grants = reply
+    if (
+        "wechat.reply" not in grants
+        or turn.startswith("test_")
+        or not any(k.startswith("gid:") for k in grants)
+    ):
+        raise PermissionError("scope")
+    binding, row = context(s, d, {"turn_id": turn}, grants)
+    if (
+        not attempt
+        or row["attempt"] != attempt
+        or row["state"] != "processing"
+        or not row["lease"]
+        or row["lease"] <= now()
+        or s.get("expired") == binding["id"]
+    ):
+        raise PermissionError("inactive")
+    message = d.execute(
+        "select ctx from inbox where turn=? and bid=? order by rowid desc limit 1",
+        (turn, binding["id"]),
+    ).fetchone()
+    if not message or not message["ctx"]:
+        raise PermissionError("context")
+    return message
+
+
+def send(s, text, request_id, *, image=None, filename=None, expected=None, reply=None):
     with s.send_lock:
         return _send(
-            s, text, request_id, image=image, filename=filename, expected=expected
+            s,
+            text,
+            request_id,
+            image=image,
+            filename=filename,
+            expected=expected,
+            reply=reply,
         )
 
 
-def _send(s, text, request_id, *, image=None, filename=None, expected=None):
+def _send(s, text, request_id, *, image=None, filename=None, expected=None, reply=None):
     if not text.strip() or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", request_id):
         raise ValueError("invalid send")
     chunks = split_text(text)
@@ -44,6 +85,9 @@ def _send(s, text, request_id, *, image=None, filename=None, expected=None):
             return dict(status="binding_changed")
         if not b or not b.get("owner"):
             return dict(status="not_bound")
+        if reply:
+            row = reply_context(s, d, reply)
+            fingerprint += ":" + hashlib.sha256(repr(reply[:2]).encode()).hexdigest()
         old = d.execute("select * from outbound where req=?", (request_id,)).fetchone()
         if old:
             if old["bid"] != b["id"] or old["fingerprint"] != fingerprint:
@@ -56,10 +100,11 @@ def _send(s, text, request_id, *, image=None, filename=None, expected=None):
             )
         if s.get("expired") == b["id"]:
             return dict(status="binding_expired")
-        row = d.execute(
-            "select ctx from inbox where bid=? and ctx is not null order by at desc,rowid desc limit 1",
-            (b["id"],),
-        ).fetchone()
+        if not reply:
+            row = d.execute(
+                "select ctx from inbox where bid=? and ctx is not null order by at desc,rowid desc limit 1",
+                (b["id"],),
+            ).fetchone()
         cid = uid()
         msg = dict(
             from_user_id="",
@@ -75,6 +120,11 @@ def _send(s, text, request_id, *, image=None, filename=None, expected=None):
             "insert into outbound values(?,?,?,?,'sending',?,?)",
             (request_id, b["id"], fingerprint, cid, now(), int(bool(row))),
         )
+        if reply:
+            d.execute(
+                "insert into attachment_replies values(?,?,?)",
+                (cid, reply[0], "文件" if filename else "图片"),
+            )
         if image is None:
             from . import events, sessions
 
@@ -101,6 +151,13 @@ def _send(s, text, request_id, *, image=None, filename=None, expected=None):
 
                 item = upload(b, image, filename) if filename else upload(b, image)
             for index, part in enumerate(chunks):
+                if reply:
+                    with s.lock:
+                        try:
+                            reply_context(s, s.db, reply)
+                        except PermissionError:
+                            state = "reply_expired"
+                            break
                 if s.get("binding") != b or s.get("expired") == b["id"]:
                     break
                 msg = dict(

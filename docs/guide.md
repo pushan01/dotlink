@@ -49,7 +49,7 @@ WeDot 领取真实消息后，独立线程以 1 秒间隔检查处理状态，�
 ### 图片
 安装项目依赖（含 Pillow）。刷新远程 MCP 工具列表。wechat_turn_start 自动返回前两张可用预览和 images 索引；wechat_attachment_get 可按 attachment_id 读取同会话历史图片。单消息最多 9 张，图片引用加密保存 7 天，媒体解密与处理在内存中完成，预览会交给已授权的 ChatGPT。来源限定腾讯插件默认 CDN，其他域名不加载。原图上限 8 MiB、1600 万像素，支持静态 JPEG、PNG、WebP。输出为最长边 1600 像素 JPEG，透明度和原始质量不会保留。
 
-wechat_attachment_send 需要 wechat.send。使用唯一 request_id 和同会话 attachment_id（另需 wechat.read），或提供 image_base64（不含 data URI 前缀，最多 280 万字符）。不可传任意网址、文件路径或模型猜测的图片字节。上传和发信异常不得换 ID 重试。图片主动发送不关闭微信对话轮次。仅真机收到才能确认送达。
+当前轮次使用 wechat_attachment_send 时传入 turn_id 和 attempt_id，需 wechat.reply。主动发送才需要 wechat.send。使用唯一 request_id 和同会话 attachment_id（另需 wechat.read），或提供 image_base64（不含 data URI 前缀，最多 280 万字符）。不可传任意网址、文件路径或模型猜测的图片字节。上传和发信异常不得换 ID 重试。图片主动发送不关闭微信对话轮次。仅真机收到才能确认送达。
 DOTLINK_MAX_ACTIVE_TURNS 默认 3，可选 1 至 5，设为 1 恢复串行。独立轮次可交错完成，单次长回复各段顺序发送。
 进展由 WeDot 自主选择。wechat_progress 使用当前 turn_id、attempt_id、唯一 request_id 和 text，单轮 10 次、间隔 3 秒。不会结束轮次。只有成功的新气泡延长租约，首次领取后最长 60 分钟。
 wechat_turn_start 的 active_turns 为同订阅较早未完成轮次，wechat_turn_status 以当前领取权查询前序结果。进展不等于最终结果。
@@ -86,7 +86,7 @@ wechat_turn_defer 同时需要 wechat.read 和 wechat.reply。等待只接受同
 
 更新 MCP 工具并让 WeDot 重新读取处理指令。领取时 files 列出本轮文件，每条最多 9 个。wechat_attachment_get 需要 wechat.read，返回 MCP 内嵌资源（文本或二进制）。本机只持久化加密的文件引用，在线库七天清理，备份沿用原周期。微信 CDN 可能提前过期。DotLink 不打开、执行或解析 Office、PDF，实际读取能力取决于 MCP 客户端。
 
-wechat_attachment_send 需要 wechat.send，仅发给已绑定本人。文件名不含路径。提供唯一 request_id，另选一种来源：
+wechat_attachment_send 仅发给已绑定本人。回复当前消息时带 turn_id 和 attempt_id，使用 wechat.reply。独立主动发送需要 wechat.send。文件名不含路径。提供唯一 request_id，另选一种来源：
 
 - attachment_id 转发同会话文件原件，可传当前 turn_id，需同时有读取权限。原件大小上限 8 MiB。
 - filename 和 file_text 发送 UTF-8 的 .txt、.md 或 .csv，最多 12000 字符。

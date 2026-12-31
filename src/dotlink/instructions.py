@@ -104,6 +104,9 @@ def bootstrap(s, role, grants, available):
             )
         else:
             parts.append(LEGACY_PREFIX)
+        parts.append(
+            "当前轮次回复图片或文件，用 wechat_attachment_send 同时带本轮 turn_id、attempt_id 和唯一 request_id，使用 wechat.reply，无需 wechat.send。新生成图片只有拿到真实 image_base64 才能发送。无法取得字节、超限或工具不可用时如实说明，勿猜测权限原因。仅 accepted_by_ilink 表示微信接口已接受。附件不结束轮次，最后仍用 wechat_reply。主动发送才需要 wechat.send，禁止借用其他轮次。微信气泡直接使用 Unicode 表情，例如 🤭，不要发送 [偷笑] 等表情名称，引用原文或解释表情时除外。"
+        )
         parts.append(rules["process_text"].removeprefix(LEGACY_PREFIX))
     result.update(
         missing_scopes=sorted(required - scopes), instructions="\n\n".join(parts)

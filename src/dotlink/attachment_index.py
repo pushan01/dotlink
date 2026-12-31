@@ -165,6 +165,21 @@ def get(s, g, a):
 def send(s, g, a):
     from . import attachments, media
 
+    reply = None
+    if "attempt_id" in a:
+        from .outbound import reply_context
+
+        if not a.get("turn_id") or "wechat.reply" not in g:
+            raise PermissionError("reply credentials required")
+        reply = (a["turn_id"], a["attempt_id"], g)
+        with s.lock:
+            reply_context(s, s.db, reply)
+        a = dict(a)
+        a.pop("attempt_id")
+        if "attachment_id" not in a:
+            a.pop("turn_id")
+    elif "wechat.send" not in g:
+        raise PermissionError("scope")
     keys = set(a) - {"request_id"}
     if "attachment_id" in keys and keys <= {"attachment_id", "turn_id"}:
         info = metadata(s, g, a)
@@ -177,7 +192,7 @@ def send(s, g, a):
         handler = attachments
     else:
         raise ValueError("one attachment source required")
-    return handler.send(s, a, g)
+    return handler.send(s, a, g, reply=reply)
 
 
 def register(tool, tools):
@@ -191,9 +206,9 @@ def register(tool, tools):
     tool(
         "wechat_attachment_send",
         "wechat.send",
-        "仅本人明确要求时发送一项。四选一：同会话 attachment_id（可加当前 turn_id）；真实 image_base64；filename 与 file_text（TXT/MD/CSV）；filename 与真实 file_base64（最多 2 MiB）。禁止传路径、网址或猜测字节。request_id 唯一，结果不明不重发。",
+        "本人明确要求时发送一项。当前回复必须同时传 turn_id、attempt_id，使用 wechat.reply，不关闭轮次。主动发送不传这两项，需要 wechat.send。来源四选一：同会话 attachment_id；真实 image_base64；filename 与 file_text（TXT/MD/CSV）；filename 与真实 file_base64（最多 2 MiB）。禁止传路径、网址或猜测字节。request_id 唯一，结果不明不重发。",
         "request_id",
-        "attachment_id turn_id image_base64 filename file_text file_base64",
+        "attachment_id turn_id attempt_id image_base64 filename file_text file_base64",
     )
     tool(
         "wechat_attachment_list",

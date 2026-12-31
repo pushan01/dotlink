@@ -287,7 +287,8 @@ def message_list(s, p, key, bid):
         from inbox i left join turns t on t.id=i.turn where i.bid=?
         union all select p.at,p.turn,'进展',p.body,p.state from progress p join turns t on t.id=p.turn where t.bid=?
         union all select r.at,r.turn,'回复',r.body,r.state from replies r join turns t on t.id=r.turn where t.bid=?
-        union all select at,cid,'主动发送',null,state from outbound where bid=?"""
+        union all select o.at,coalesce(a.turn,o.cid),case when a.turn is null then '主动发送' else '回复' end,
+        '〔'||a.kind||'〕',o.state from outbound o left join attachment_replies a on a.cid=o.cid where o.bid=?"""
     if "session" in p:
         n = p["session"]
         if not n.isascii() or not n.isdecimal() or len(n) > 9:
@@ -307,7 +308,7 @@ def traces(s, p, key, bid):
       (select sum(tries) from (select * from queue union all select * from past_events) where turn=t.id) tries,
       (select count(*) from progress where turn=t.id) bubbles,t.reason
       from turns t where bid=?
-      union all select at,cid,'主动发送',null,state,null,null,null from outbound where bid=?
+      union all select at,cid,'主动发送',null,state,null,null,null from outbound where bid=? and cid not in (select cid from attachment_replies)
       union all select at,turn,'模拟',null,state,tries,null,null from queue where sid=? and turn glob 'test_*'"""
     params = (bid, bid, sid)
     if key:
@@ -332,6 +333,7 @@ def detail(s, item):
         replies="最终回复",
         progress="进展气泡",
         outbound="主动发送",
+        attachment="附件回复",
         webhook="Webhook",
         claim_denied="领取被拒",
     )
@@ -339,6 +341,21 @@ def detail(s, item):
         dict(r)
         for r in d.execute("select * from timeline where ref=? order by at,id", (t,))
     ]
+    if item["kind"] == "对话":
+        for row in d.execute(
+            """select l.at,l.state,a.kind from attachment_replies a
+            join timeline l on l.ref=a.cid where a.turn=? and l.kind='outbound' order by l.at,l.id""",
+            (t,),
+        ):
+            logs.append(
+                dict(
+                    at=row["at"],
+                    kind="attachment",
+                    state=row["state"],
+                    body=row["kind"],
+                )
+            )
+        logs.sort(key=lambda x: x["at"])
     if item["kind"] == "主动发送":
         from .outbound import content
 
@@ -632,6 +649,10 @@ def stages(logs, item, events):
         "progress.accepted_by_ilink": "微信接口已接受进展",
         "replies.replying": "发送最终回复",
         "replies.accepted_by_ilink": "微信接口已接受最终回复",
+        "attachment.sending": "发送附件回复",
+        "attachment.accepted_by_ilink": "微信接口已接受附件回复",
+        "attachment.reply_expired": "轮次失效，已停止发送附件",
+        "attachment.uncertain": "附件回复结果待核实",
         "outbound.sending": "主动发送消息",
         "outbound.accepted_by_ilink": "微信接口已接受消息",
         "progress.记录正文": "进展正文",

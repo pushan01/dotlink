@@ -83,6 +83,15 @@ def call(s, name, a, g):
     return dict(status(s), diagnostics=report(s))
 
 
+def attachment_reply(params):
+    args = params.get("arguments")
+    return (
+        params.get("name") == "wechat_attachment_send"
+        and isinstance(args, dict)
+        and "attempt_id" in args
+    )
+
+
 def dispatch(s, m, p, g):
     caps = {"tools": {}}
     if "events.subscribe" in g:
@@ -125,6 +134,8 @@ def dispatch(s, m, p, g):
         if not isinstance(name, str) or name not in tools:
             raise NotImplementedError()
         scope, spec = tools[name]
+        if attachment_reply(p):
+            scope = "wechat.reply"
         if scope not in g:
             raise PermissionError("scope")
         a = p.get("arguments", {})
@@ -160,6 +171,7 @@ def dispatch(s, m, p, g):
                 t["name"]
                 for t in dispatch(s, "tools/list", {}, g)["tools"]
                 if tools[t["name"]][0] in g
+                or (t["name"] == "wechat_attachment_send" and "wechat.reply" in g)
             ]
             result = instructions.bootstrap(s, a.get("role", "all"), g, available)
             return dict(
@@ -256,6 +268,7 @@ async def endpoint(request: Request):
         q.get("method") == "tools/call"
         and isinstance(params, dict)
         and params.get("name") in ("wechat_send", "wechat_attachment_send")
+        and not attachment_reply(params)
         and "wechat.send" not in g
     ):
         from .auth import SCOPES
