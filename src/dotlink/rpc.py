@@ -1,4 +1,4 @@
-from . import attachment_index, session_tools, todo_tools
+from . import attachment_index, session_tools, todo_tools, instructions
 from fastapi import APIRouter, Request, Response, HTTPException
 from fastapi.responses import JSONResponse
 
@@ -33,9 +33,13 @@ def tool(name, scope, description, fields="", optional=""):
 
 
 tool(
-    "wechat_process_instruction",
+    "wechat_bootstrap",
     "wechat.read",
-    "WeDot 初始化时读取一次微信处理指令，后续沿用，不领取、不发信。",
+    "只读初始化或手动更新。all 自行处理，coordinator 分发，worker 执行。不自动订阅或领取。",
+    optional="role",
+)
+tools["wechat_bootstrap"][1]["inputSchema"]["properties"]["role"].update(
+    enum=list(instructions.ROLES), default="all"
 )
 
 tool("wechat_status", "service.status", "查询连接、订阅和队列状态")
@@ -151,10 +155,16 @@ def dispatch(s, m, p, g):
 
         from . import media
 
-        if name == "wechat_process_instruction":
-            from .instructions import current
-
-            return dict(content=[dict(type="text", text=current(s)["process_text"])])
+        if name == "wechat_bootstrap":
+            available = [
+                t["name"]
+                for t in dispatch(s, "tools/list", {}, g)["tools"]
+                if tools[t["name"]][0] in g
+            ]
+            result = instructions.bootstrap(s, a.get("role", "all"), g, available)
+            return dict(
+                content=[dict(type="text", text=json.dumps(result, ensure_ascii=False))]
+            )
         if name == "wechat_attachment_list" or (
             name == "wechat_attachment_get" and a.get("mode") == "info"
         ):

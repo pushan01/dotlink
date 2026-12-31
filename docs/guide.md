@@ -1,5 +1,7 @@
 # 使用指南
 
+下文以分工模式为例。单 Agent 模式由 Dot 直接完成 WeDot 的处理步骤。
+
 [快速开始](../README.md) · [配置与恢复](configuration.md) · [常见问题](faq.md)
 
 ## Web 管理
@@ -60,7 +62,7 @@ wechat_turn_defer 同时需要 wechat.read 和 wechat.reply。等待只接受同
 
 后台任务由 Agent 按实际可用能力创建。DotLink 仅使用已有回复与主动通知接口。后台创建或执行失败时，按处理规则通知本人，不能保证平台提供独立执行能力。
 
-工具列表刷新后，让 WeDot 重新调用 wechat_process_instruction。使用内嵌指令的配置请同步指令管理页的处理段。主 Dot 分发、订阅归属均不变。
+规则保存后不自动下发。需要时让对应 Agent 手动调用 `wechat_bootstrap`，沿用原角色和订阅。详见[初始化与手动更新](dot-instructions.md)。
 
 - wechat_session_list 使用 wechat.read，current 始终包含当前选中会话，不受分页和筛选影响。query 搜索编号与标题，archived 区分归档。
 - wechat_session_switch（action=create 或 switch）和 wechat_session_update（action=rename、archive 或 restore） 需要 wechat.read 和 wechat.reply，以及有效的真实轮次、领取编号和幂等编号。新建及切换需 expected_session_id，修改会话需 session_id 和 revision。
@@ -68,7 +70,7 @@ wechat_turn_defer 同时需要 wechat.read 和 wechat.reply。等待只接受同
 
 ## 个人待办
 
-在微信发送 `/todo` 查看未完成事项，`/todo today` 查今天，`/todo add 买牛奶` 快速记录，`/todo done 23` 完成第 23 项。以上指令在本机处理。自然语言由 WeDot 调用 todo_* 工具处理，升级后刷新工具并重新读取 wechat_process_instruction。
+在微信发送 `/todo` 查看未完成事项，`/todo today` 查今天，`/todo add 买牛奶` 快速记录，`/todo done 23` 完成第 23 项。以上指令在本机处理。自然语言由 WeDot 调用 todo_* 工具处理，升级后刷新工具并按原角色调用 wechat_bootstrap。
 
 登录 /todos 可管理事项、查询提醒记录、开关每日摘要（默认关闭）。时间按上海时区显示。截止时间与提醒时间独立，仅设置截止时间不会推送。提醒由 DotLink 在本机直接发送到本人微信。Mac 睡眠或离线期间无法准时发送，恢复后普通提醒可在 24 小时内补发，摘要仅当天有效。若发送结果未知，请先核对微信，系统不会盲目重发。
 

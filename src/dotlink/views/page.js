@@ -18,11 +18,12 @@ if(location.pathname==="/todos") toggle.hidden=true;
 if(location.pathname==="/instructions"){
  toggle.hidden=true;
  document.querySelectorAll('[data-copy]').forEach(button=>{
+  const label=button.textContent;
   button.onclick=async()=>{
    const el=document.getElementById(button.dataset.copy);
    try{await navigator.clipboard.writeText(el.textContent);button.textContent='已复制'}
-   catch{el.closest('details').open=true;getSelection().selectAllChildren(el);button.textContent='请手动复制'}
-   setTimeout(()=>button.textContent='复制指令',2500);
+   catch{getSelection().selectAllChildren(el);button.textContent='请手动复制'}
+   setTimeout(()=>button.textContent=label,2500);
   };
  });
 }

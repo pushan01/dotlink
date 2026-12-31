@@ -19,6 +19,8 @@ Render 模板使用付费 Web 服务和 1 GB 持久化磁盘。确认费用后�
 
 ## 微信、DotLink 与 Dot 的调用关系
 
+下图展示分工模式。默认单 Agent 模式由 Dot 同时负责订阅和执行，省略 WeDot 委派。
+
 实线表示主动请求或内部调用，虚线表示轮询返回和异步事件推送。箭头标明方向，图中各条路径可以独立运行。
 
 ```mermaid
@@ -76,7 +78,7 @@ DotLink 先通知主 Dot 有新任务，WeDot 领取后才读取消息和必要�
 | 环境 | 入口 | 验证情况 |
 |---|---|---|
 | Mac + 公网 HTTPS | [Mac 部署](docs/deployment.md) | 已验证微信收发和事件订阅 |
-| Docker Compose | [容器部署](docs/cloud.md) | 提供独立测试脚本，待容器实测 |
+| Docker Compose | [容器部署](docs/cloud.md) | 已通过 CI 容器重建测试 |
 | Render | [Blueprint](docs/cloud.md) | 待平台实测 |
 | ChatGPT Secure MCP Tunnel | [可选客户端](docs/chatgpt-tunnel.md) | 实验性，纯本地 OAuth 和事件唤醒待实测 |
 
@@ -90,9 +92,15 @@ DotLink 先通知主 Dot 有新任务，WeDot 领取后才读取消息和必要�
 2. 运行 `docker compose up --build -d`。默认只向宿主机发布回环端口，数据保存在命名卷中。
 3. 未配置域名时打开 [本机管理页](http://127.0.0.1:8767/)，已配置域名时打开相应 HTTPS 地址。输入管理员密钥，进入「微信登录」扫码确认。
 4. 在 ChatGPT 添加自定义 MCP，填写公网 HTTPS 地址加 `/mcp`，在 DotLink 授权页确认权限。回环地址仅供本机访问。若走 Tunnel，请按[专用说明](docs/chatgpt-tunnel.md)选择隧道。
-5. 按 [Dot / WeDot 接入教程](docs/dot-instructions.md)把「现行版」初始化指令交给主 Dot。确认订阅有效，先做一次模拟投递，再用微信验证真实回复。
+5. 按 [Dot / WeDot 接入教程](docs/dot-instructions.md)在「指令管理」复制单 Agent 指令给 Dot。分工时先初始化 WeDot，再初始化主 Dot。确认订阅有效，先做一次模拟投递，再用微信验证真实回复。
 
 **接入前提**　微信账号须可用 iLink，目标客户端须具备相应 MCP 工具、事件订阅和执行能力。只看到工具列表并不能确认微信消息会唤醒 WeDot。
+
+## 一句话初始化
+
+> 请调用 DotLink MCP 的 wechat_bootstrap，role="all"，按返回指令初始化，订阅微信事件并自行处理，报告实际状态。
+
+工具只读，订阅由客户端发起。分工模式使用 `worker` 和 `coordinator`。后台保存规则后，按需让原 Agent 手动重新加载。旧版 `0.1.0-beta.1` 镜像仍使用原指令，详见[接入教程](docs/dot-instructions.md)。
 
 ## 数据与安全
 

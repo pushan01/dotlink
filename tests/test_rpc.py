@@ -118,11 +118,16 @@ def test_emoji_instructions(tmp_path):
 
     s = Store(tmp_path)
     result = dispatch(
-        s, "tools/call", {"name": "wechat_process_instruction"}, {"wechat.read"}
+        s,
+        "tools/call",
+        {"name": "wechat_bootstrap", "arguments": {"role": "worker"}},
+        {"wechat.read"},
     )
-    text = result["content"][0]["text"]
+    import json
+
+    text = json.loads(result["content"][0]["text"])["instructions"]
     assert (
         "Unicode Emoji" in text and "🙂 微笑" in text and "保留原有方括号文字" in text
     )
-    assert text == instructions.page(s)["rules"]["process_text"]
+    assert text.endswith(instructions.page(s)["rules"]["process_text"])
     assert "Unicode Emoji" not in instructions.DEFAULT["dispatch_text"]

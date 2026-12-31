@@ -222,12 +222,16 @@ def test_instructions(tmp_path, monkeypatch):
     from dotlink import rpc
 
     c, s, t = browser(tmp_path, monkeypatch)
-    name = "wechat_process_instruction"
+    import json
+    import html
+
+    name = "wechat_bootstrap"
 
     def read(scopes=("wechat.read",)):
-        return rpc.dispatch(s, "tools/call", {"name": name}, scopes)["content"][0][
-            "text"
-        ]
+        out = rpc.dispatch(
+            s, "tools/call", {"name": name, "arguments": {"role": "worker"}}, scopes
+        )
+        return json.loads(out["content"][0]["text"])["instructions"]
 
     with pytest.raises(PermissionError):
         read(["service.status"])
@@ -250,12 +254,14 @@ def test_instructions(tmp_path, monkeypatch):
         ).status_code
         == 303
     )
-    assert read() == "正文<script>例</script>"
+    assert read().endswith("正文<script>例</script>")
     page = c.get("/instructions").text
-    a, b = re.findall(r'id="init[12]">(.*?)</div>', page, re.S)
-    assert "分发示例" in a and "分发示例" in b
-    assert "正文&lt;script&gt;" in a and name not in a
-    assert "正文" not in b and b.count(name) == 1 and "初始化时调用一次" in b
+    prompts = re.findall(r'id="init[123]">(.*?)</div>', page, re.S)
+    assert len(prompts) == 3
+    for role, prompt in zip(("all", "coordinator", "worker"), prompts):
+        assert f'role="{role}"' in html.unescape(prompt) and name in prompt
+        assert "分发示例" not in prompt and "正文" not in prompt
+    assert "正文&lt;script&gt;" in page and "复制更新指令" in page
     assert save("instructions_reset").status_code == 303 and read() == default
 
 
