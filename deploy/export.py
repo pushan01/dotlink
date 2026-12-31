@@ -20,6 +20,7 @@ INCLUDE = [
     ".env.example",
     "Dockerfile",
     "compose.yaml",
+    "compose.image.yaml",
     "start.sh",
     "start-tunnel.sh",
     "render.yaml",

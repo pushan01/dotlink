@@ -42,3 +42,20 @@ docker compose ps
 ### 生成独立部署源码
 
 在已提交的开发仓库运行 `python deploy/export.py`，生成 dist 下的 ZIP，内容来自 HEAD 的部署文件白名单，不带 Git 历史、私人插件、计划、数据库或运行日志。若已确定新仓库地址，可加 `--repo https://github.com/OWNER/REPO` 指定按钮的来源仓库。请替换示例地址。解压、检查并在独立仓库发布，确保隐藏文件 .dockerignore 和 .github 一并保留。原开发仓库及其历史不应直接公开。
+
+## 使用预构建镜像
+
+首次发布镜像并开放读取后可用。先在 GitHub Packages 的 dotlink 包中确认目标版本可拉取。版本号不带 v，示例中的 0.1.0 仅用于说明。没有已发布版本时使用上面的源码部署。
+
+1. 下载仓库根目录的 [compose.image.yaml](../compose.image.yaml) 和 [.env.example](../.env.example)。新安装将后者复制为 .env，设置自己的 DOTLINK_ADMIN_KEY，并添加 DOTLINK_VERSION=0.1.0，换成实际发布的版本。
+2. 在文件所在目录执行以下命令。默认发布到本机 127.0.0.1:8767。需要 Tunnel 时在 compose 后加 --profile tunnel，并提供客户端的两个环境变量。
+
+```sh
+docker compose -f compose.image.yaml pull
+docker compose -f compose.image.yaml up -d
+docker compose -f compose.image.yaml ps
+```
+
+升级前先[备份并确认能恢复](configuration.md)。只修改 .env 中的 DOTLINK_VERSION，再执行上述命令。切换源码与镜像部署时保留相同的 Compose 项目名、工作目录、卷和原密钥，并确认只有一个服务在轮询。确认数据兼容后，可改回旧版本并重新拉取和启动。若数据结构不兼容，先恢复匹配版本的快照。
+
+推荐固定完整版本号。latest 只跟随最高正式版，beta 和 rc 分开更新。运行中的容器不会自动升级。需要严格锁定内容时，可把 Compose 的 image 改为带 sha256 摘要的完整镜像引用。

@@ -28,6 +28,8 @@ Render 模板使用付费 Web 服务和 1 GB 持久化磁盘。确认费用后�
 
 ## 快速开始
 
+已有 GHCR 镜像时，可直接使用[免源码部署](docs/cloud.md#使用预构建镜像)。[版本与标签规则](CONTRIBUTING.md#git-tag-与-ghcr-镜像)说明了如何选择版本和发布渠道。
+
 以下步骤适用于首次使用 Docker Compose。已有实例请先阅读[升级与备份](docs/configuration.md)，保留原卷和密钥。
 
 1. 在项目根目录复制 `.env.example` 为 `.env`，把 `DOTLINK_ADMIN_KEY` 设为密码管理器生成的 32 位随机值。准备通过公网接入时，同时填写 `DOTLINK_PUBLIC_URL=https://你的域名` 并配置 HTTPS 反向代理，保留 Host 和 Origin。
