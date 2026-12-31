@@ -1,0 +1,14 @@
+<section><h2>初始化指令</h2>
+<p>任选一版复制给主 Dot。两版都由 Dot 订阅并分发给同一个 WeDot，无需新建第二份订阅。</p>
+{% for title,text in versions %}
+<div class="entry"><div class="row"><b>{{title}}</b><button type="button" class="quiet" data-copy="init{{loop.index}}">复制指令</button></div>
+<p class="muted">{% if loop.first %}包含完整规则。修改后需重新复制。{% else %}需 WeDot 可调用 wechat_process_instruction。后续消息沿用已加载的规则，修改处理指令后请明确要求 WeDot 重新加载。{% endif %}</p>
+<details><summary>预览已保存的指令</summary><div class="trace-text" id="init{{loop.index}}">{{text}}</div></details></div>
+{% endfor %}</section>
+<section><h2>编辑共用指令</h2><p class="muted">先保存再复制。分发指令修改后，两版都需重新交给 Dot。请勿填写密钥、授权码或私人消息。</p>
+<form method="post" action="/manage">
+<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="instructions">
+{% for k,title,rows in [('dispatch_text','分发指令 · Dot',6),('process_text','处理指令 · WeDot',16)] %}
+<label>{{title}}<textarea class="instruction" name="{{k}}" rows="{{rows}}" maxlength="6000" required>{{rules[k]}}</textarea></label>
+{% endfor %}<button>核对并保存</button></form>
+{{action('instructions_reset','','恢复默认指令')}}</section>

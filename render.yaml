@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: dotlink
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    disk:
+      name: dotlink-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DOTLINK_MOUNT
+        value: /var/data
+      - key: DOTLINK_HOME
+        value: /var/data/dotlink
+      - key: DOTLINK_ADMIN_KEY
+        sync: false

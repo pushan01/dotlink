@@ -1,0 +1,19 @@
+{% set edge=diag.edge %}
+{% set hook=diag.last_hook %}
+{% set labels={'ok':'入口响应正常','route':'响应与 DotLink 不符，检查隧道路由或访问策略','dns':'本机域名解析失败','tls':'TLS 证书或握手异常','timeout':'连接或响应超时','network':'网络连接失败'} %}
+<section><h2>连接状态</h2>
+<div class="entry"><div class="row"><b>01　微信 iLink</b><span class="tag {{'ok' if v.connected and not v.poll_error else 'bad'}}">{{'需重新登录' if diag.expired else '未绑定' if not v.bound else '重连中' if v.poll_error or not v.connected else '正常'}}</span></div><small>上次收信轮询 {{v.last_poll|dt}} · 待分配 {{v.pending}} 条</small></div>
+{% if url.startswith("https://") %}
+<div class="entry"><div class="row"><b>02　公网入口</b><span>{{labels.get(edge.state,'等待首次探测')}}</span></div>
+{% if edge %}<small>{{edge.at|dt}} · {{edge.ms}} ms · HTTP {{edge.http or '—'}} · 连续失败 {{edge.failures}} 次</small><p>上次成功 {{edge.last_ok|dt}}{% if ts-edge.at>180 %} · 探测未更新{% endif %}</p>{% endif %}
+<small>每分钟从服务器访问一次公网 /mcp。失败时先核对下方入站记录，再排查本机 DNS、网络及公网路由。</small></div>
+{% else %}<div class="entry"><b>02　本机入口</b><p>公网探测已停用。请通过 MCP 入站记录确认连接。</p></div>{% endif %}
+<div class="entry"><b>03　MCP 入站</b><p>上次已授权请求成功 {{diag.last_mcp|dt}}</p><small>无新请求时不会更新。此项不代表 WeDot 已加载最新工具。</small></div>
+<div class="entry"><div class="row"><b>04　Events 订阅</b><a href="/subscriptions">{{'有效' if v.subscribed else '检查授权或订阅'}} ↗</a></div><small>到期 {{v.expires|dt}} · 失效需重新授权或订阅</small></div>
+<div class="entry"><b>05　事件投递与领取</b>
+<p>{% if hook %}{{hook.at|dt}} · {{'已接受' if hook.state=='accepted' else '失败'}} · HTTP {{hook.http or '—'}} · {{hook.ms}} ms{% else %}当前订阅暂无投递记录{% endif %}</p>
+<small>超时未领取 {{v.unclaimed}} · 活跃 {{v.active_turns}} / {{v.max_active_turns}} · 已隔离 {{v.turns.get('held',0)}}</small></div>
+<div class="entry"><b>06　微信回复</b><p>结果待核对 {{v.turns.get('uncertain',0)}} 轮</p><a href="/traces">核对链路记录 ↗</a></div></section>
+<section><h2>自动恢复</h2><p>下次常规重试 {{diag.next_retry|dt}} · 待恢复 {{diag.deferred_retries}} 项</p>
+<p>最近重新入队 {{diag.last_recovery|dt}}</p>
+<small>临时投递失败且从未领取的事件，常规重试耗尽 5 分钟后，可在 30 分钟内使用原编号再投递一次。已领取、旧订阅、回复结果未知的轮次不会自动重发。</small><p><a href="/turns">查看隔离轮次 ↗</a>　<a href="/issues">异常中心 ↗</a></p></section>

@@ -1,0 +1,16 @@
+<section>
+{% if v.bound and not expired %}
+<h2>微信已绑定</h2><p>{{'当前收信正常。' if v.connected else '正在连接微信，可在链路诊断中查看轮询状态。'}}</p>
+<div class="tools"><a href="/diagnostics">链路诊断 ↗</a><a href="/subscriptions">事件订阅 ↗</a></div>
+{% else %}
+<h2>{{'重新登录原微信' if expired else '绑定本人微信'}}</h2>
+<p>用本人微信扫码并在手机上确认。二维码仅在本页显示，三分钟内有效。请勿截图或转发。</p>
+{% if expired %}<p>仅接受原微信和原机器人，保留已有会话。</p>{% endif %}
+<div id="pair" data-csrf="{{csrf}}">
+<div class="tools"><button id="startPair">生成登录二维码</button><button class="quiet" id="cancelPair" hidden>取消</button></div>
+<p role="status" id="pairStatus"></p>
+<img hidden alt="微信登录二维码" id="pairQR" style="width:min(280px,100%);height:auto">
+<form id="pairCode" hidden method="post"><label>微信显示的配对数字<input type="password" maxlength="12" required inputmode="numeric" pattern="[0-9]+" autocomplete="off"></label><button>提交配对数字</button></form>
+</div>
+{% endif %}</section>
+<section><h2>连接 Dot</h2><p>{% if url.startswith("https://") %}在 ChatGPT 中配置远程 MCP，使用管理员授权码完成授权。{% else %}下方地址仅供本机客户端使用。在 ChatGPT 中选择 Tunnel，授权和事件订阅需实测。{% endif %}</p><code>{{url}}/mcp</code><p><a href="/instructions">查看 Dot 初始化指令 ↗</a></p></section>

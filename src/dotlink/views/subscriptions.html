@@ -1,0 +1,8 @@
+<section><div class="row"><h2>dotlink.turn.ready</h2><span class="tag {{'ok' if v.subscribed else 'bad'}}">{{'有效' if v.subscribed else '无有效订阅'}}</span></div>
+{% if sub %}
+<p>最近验证　{{sub.verified|dt}}</p><p>订阅到期　{{sub.until|dt}}　剩余 {{[0,(sub.until-ts)//86400]|max}} 天</p><p>OAuth 授权到期　{{sub.grant|dt}}</p><p>最近真实领取　{{claimed|dt}}</p>
+<p class="hint">服务端仅能确认本地订阅及回执。HTTP 成功不代表 Dot 已领取或执行。</p>
+{% if sub.active %}{{action('probe','', '模拟投递')}}
+{% else %}{{action('unlink','', '清理失效记录')}}{% endif %}
+{% else %}<p>请由主 Dot 创建订阅。</p>{% endif %}</section>
+<section><h2>最近投递尝试</h2>{% for a in attempts %}<a href="/traces/{{a.ref}}" class="entry row"><span>#{{a.seq}} · {{'模拟' if a.ref.startswith('test_') else '对话'}}　{{a.at|dt}}</span><span>{{'HTTP '~a.http if a.http else a.state|label}} · {{a.ms}} ms ↗</span></a>{% else %}<p class="empty">暂无投递明细</p>{% endfor %}</section>

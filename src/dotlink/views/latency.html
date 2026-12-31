@@ -1,0 +1,6 @@
+<section><div class="row"><h2>通信耗时 · 秒</h2><div class="tools">{% for n in ['1','7','30'] %}<a class="btn {{'quiet' if n!=period}}" href="?period={{n}}">{{'24 小时' if n=='1' else n~' 天'}}</a>{% endfor %}</div></div>
+<p class="muted">按微信接口接受最终回复的时间筛选。仅统计已完成的真实对话，各项独立取样。等待领取包含平台调度和委派，无法拆分。首次气泡含进展或最终回复。</p>
+<div class="scroll"><table><tr><th>阶段</th><th>样本</th><th>平均</th><th>中位数</th><th>P90</th><th>P95</th></tr>
+{% for row in distribution %}<tr>{% for value in row %}<td>{{value}}</td>{% endfor %}</tr>{% else %}<tr><td colspan="6">暂无可用样本</td></tr>{% endfor %}</table></div></section>
+{% if trend %}<section><h2>完整回复趋势 · 中位数</h2>{% for k,n,vv in trend %}<div class="row"><span>{{k}} · {{n}} 轮</span><b>{{vv}} 秒</b></div><progress max="{{peak}}" value="{{vv}}"></progress>{% endfor %}</section>
+<section><h2>耗时最长的对话 · 最多 10 条</h2>{% for seconds,ref,start in slow %}<div class="row entry"><a href="/traces/{{ref}}">{{start|dt}} ↗</a><b>{{seconds}} 秒</b></div>{% endfor %}</section>{% endif %}
