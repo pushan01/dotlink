@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ pages[page] }} · DotLink</title><style>{{ css|safe }}</style>
+<body><aside><a class="brand" href="/"><i>↗</i> DotLink</a><small>私人消息通道</small>
+<nav aria-label="管理页面">{% for p,title in pages.items() %}<a href="/{{p}}" {% if p==page %}aria-current="page"{% endif %}><span>{{ "%02d"|format(loop.index) }}</span>{{title}}</a>{% endfor %}</nav>
+<form method="post" action="/logout"><button class="quiet">退出登录</button></form></aside>
+<main><header><div><small>DOTLINK　/　微点</small><h1>{{pages[page]}}</h1></div><div class="tools"><button id="auto" class="quiet">自动刷新</button><a href="" class="btn">刷新 ↻</a></div></header>
+{% macro action(op,id,label) %}<form action="/manage" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="{{op}}"><input type="hidden" name="target" value="{{id}}"><button class="quiet">{{label}}</button></form>{% endmacro %}
+{% if saved %}<p class="hint">操作已完成</p>{% endif %}
+<div id="live"><div class="line"><span class="dot {{'ok' if v.connected else 'bad'}}"></span>微信{{'在线' if v.connected else '离线'}}　·　{{'已订阅' if v.subscribed else '未订阅'}}　·　{{ts|tm}} 更新</div>
+{% if urgent %}<p class="hint" role="alert"><b>需要处理</b>　{% for i in urgent %}{{i.code}}　{% endfor %}<a href="/issues">查看异常 ↗</a></p>{% endif %}
+{% include (page or 'overview') ~ '.html' %}
+</div><footer>DotLink　·　{{url}}/mcp</footer></main>
+<script nonce="{{nonce}}">{{js|safe}}</script></body></html>

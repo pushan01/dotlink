@@ -1,0 +1,17 @@
+.venv/
+*.egg-info/
+__pycache__/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+*.sqlite*
+.env
+.local/
+master.key
+*.dlb
+.dotlink-external-key
+service.lock
+.env.*
+!.env.example
+/data/

@@ -1,0 +1,29 @@
+{% if not bound %}<section><a href="/wechat">请先扫码绑定微信</a></section>{% else %}
+{% set labels={'accepted_by_ilink':'微信接口已接受','pending':'等待发送','expired':'已过期','cancelled':'已取消','uncertain':'结果未知，请核对','rejected':'接口拒绝','sending':'发送中','binding_expired':'授权失效','binding_changed':'绑定已变更'} %}
+{% macro identity(op,x) %}<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="todo_{{op}}"><input type="hidden" name="target" value="{{x.id if x else ''}}"><input type="hidden" name="revision" value="{{x.revision if x else 0}}">{% endmacro %}
+{% macro editor(x) %}
+<form class="todo-edit" action="/manage" method="post">{{identity('update' if x else 'add',x)}}<input type="hidden" name="form_id" value="{{form_id}}">
+<label>事项<input required maxlength="160" name="title" value="{{x.title if x else ''}}"></label>
+<label>备注<textarea name="notes" maxlength="2000" class="instruction">{{x.notes if x else ''}}</textarea></label>
+<label>优先级<select name="priority">{% for k,n in [('normal','中'),('high','高'),('low','低')] %}<option value="{{k}}" {{'selected' if x and x.priority==k}}>{{n}}</option>{% endfor %}</select></label>
+<label>标签<input maxlength="120" name="tags" value="{{x.tags if x else ''}}"></label>
+{% for k,label in [('due_at','截止时间'),('remind_at','微信提醒时间')] %}<label>{{label}}<input type="datetime-local" step="1" name="{{k}}" value="{{x[k][:19] if x and x[k] else ''}}" {{'disabled' if x and x.state!='open' and k=='remind_at'}}></label>{% endfor %}
+{% if not x or x.state=='open' %}
+<label>重复<select name="repeat">{% for code,label in rules.items() %}<option value="{{code}}" {{'selected' if x and x.repeat==code}}>{{label}}</option>{% endfor %}</select></label>
+<label>提前提醒（分钟）<input name="lead_minutes" maxlength="72" placeholder="例如 1440,60" value="{{x.lead_minutes if x else ''}}"></label>
+<small>以微信提醒时间为准，另可提前提醒 8 次。完成只结束本期，归档停止重复。</small>{% endif %}
+<small>上海时间。只设置截止时间不会触发微信提醒。</small><button>核对并保存</button></form>
+{% endmacro %}
+{% if problems %}<section><h2>提醒异常</h2>{% for code in problems %}<p>{{code}}</p>{% endfor %}<a href="#delivery">查看提醒记录</a></section>{% endif %}
+<section><details><summary><b>＋ 新增待办</b></summary>{{editor(none)}}</details>
+<details><summary>每日微信摘要 · {{clock or '关闭'}}</summary><form method="post" action="/manage" class="tools">{{identity('digest',dict(id='',revision=digest_rev))}}<label>上海时间 <input name="clock" type="time" value="{{clock}}"></label><button>保存摘要设置</button></form><p class="muted">时间留空关闭。每日最多一次，若今天的时间已过，开启时将尝试补发。</p></details></section>
+<section><form class="tools"><select name="mode" aria-label="范围">{% for k,n in modes.items() %}<option value="{{k}}" {{'selected' if k==mode}}>{{n}}</option>{% endfor %}</select><input name="q" value="{{query}}" placeholder="搜索标题、标签、备注" maxlength="100"><button>筛选</button><small>共 {{total}} 项</small></form>
+{% for x in tasks %}<div class="entry"><div class="row"><b>#{{x.id}}　{{x.title}}</b><span class="tag {{'bad' if x.priority=='high' else 'ok'}}">{{{'high':'高','normal':'中','low':'低'}[x.priority]}} · {{modes[x.state]}}</span></div>
+<small>{{rules[x.repeat]}}{% if x.lead_minutes %} · 提前 {{x.lead_minutes}} 分钟{% endif %}{% if x.snooze_at %} · 延后至 {{x.snooze_at[:16]|replace('T',' ')}}{% endif %}　{{x.tags}}　截止 {{x.due_at[:16]|replace('T',' ') if x.due_at else '无'}}　主提醒 {{x.remind_at[:16]|replace('T',' ') if x.remind_at else '无'}}　{% if x.next_at %}下次 {{x.next_at[:16]|replace('T',' ')}}{% else %}{{labels.get(x.delivery,'')}}{% endif %}</small>
+{% if x.notes %}<pre>{{x.notes}}</pre>{% endif %}
+<div class="tools">{% for op,label in [('complete','完成'),('reopen','重开'),('archive','归档'),('delete','删除')] %}{% if (op=='complete' and x.state=='open') or (op=='reopen' and x.state!='open') or (op=='archive' and x.state!='archived') or op=='delete' %}<form method="post" action="/manage">{{identity(op,x)}}<button class="quiet">{{label}}</button></form>{% endif %}{% endfor %}</div>
+{% if x.state=='open' %}<details><summary>稍后再提醒</summary><form class="tools" method="post" action="/manage">{{identity('snooze',x)}}<label>延迟分钟 <input type="number" name="minutes" required min="1" max="43200" value="10"></label><button>核对延迟</button></form></details>{% endif %}
+<details><summary>编辑</summary>{{editor(x)}}</details></div>{% else %}<p class="empty">当前筛选没有待办。</p>{% endfor %}
+<div class="tools">{% for o,label in [(offset-20,'上一页'),(offset+20,'下一页')] %}{% if o>=0 and o<total %}<a href="?mode={{mode}}&q={{query|urlencode}}&offset={{o}}">{{label}}</a>{% endif %}{% endfor %}</div></section>
+<section id="delivery"><h2>提醒记录</h2><small>最近 40 条 · 接口接受不代表已读</small>{% for r in logs %}<div class="row entry"><b>{{'#'~r.tid if r.tid else '每日摘要'}}</b><small>{{r.scheduled|dt}}</small><span>{{'已被后续提醒替代' if r.detail=='superseded' else labels.get(r.state,r.state)}}{{' · 等待重连' if r.detail=='offline' and r.state=='pending'}}</span>{% if r.cid %}<a href="/traces/{{r.cid}}">追踪 ↗</a>{% endif %}</div>{% else %}<p>暂无记录</p>{% endfor %}</section>
+{% endif %}

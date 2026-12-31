@@ -1,0 +1,17 @@
+<section><h2>耗时分解</h2><p class="muted">单位为毫秒。首个气泡与总耗时止于微信接口接受，不代表已读。各项可重叠，缺失数据标为 —。</p>
+{% for k,n in durations.items() %}<div class="row"><span>{{k}}</span><b>{{n if n!=none else '—'}}</b></div>{% if n!=none %}<progress value="{{n}}" max="{{[1,durations.values()|reject('none')|max]|max}}"></progress>{% endif %}{% endfor %}</section>
+<section><h2>事件代次</h2>{% for e in events %}<div class="entry"><div class="row"><b>#{{e.seq}}　{{e.state|label}}</b><small>{{e.at|dt}} · 投递 {{e.tries}} 次</small></div><code>{{e.id}}</code></div>{% else %}无关联事件{% endfor %}</section>
+<section><h2>时间线</h2><div class="timeline">
+{% for l in stages %}
+<div class="row{% if l.current %} phase-now" aria-current="step{% endif %}">
+<span>{% if l.current %}当前 · {% endif %}{{ l.title or (kinds.get(l.kind,l.kind) ~ ' · ' ~ (l.state|label)) }}</span>
+<small>{% if l.duration %}{{ '已持续 ' if l.current else l.caption }}{{l.duration}}{% endif %}{% if l.at %}　{{l.at|dt}}{% endif %}</small></div>
+{% if l.quote %}<details class="trace-text"><summary>引用资料 · 展开</summary><div>{{l.quote}}</div></details>{% endif %}
+{% if l.body %}
+{% if l.body|length > 160 or l.body.count('\n') > 4 %}
+<details class="trace-text"><summary>{{l.body.splitlines()[0][:68]}}…　展开全文</summary><div>{{l.body}}</div></details>
+{% else %}<div class="trace-text">{{l.body}}</div>{% endif %}
+{% endif %}
+{% else %}此记录早于追踪启用时间。{% endfor %}</div></section>
+{% if logs %}<details class="trace-raw"><summary>技术详情 · {{logs|length}} 条记录</summary>
+{% for l in logs %}<div class="row"><span>{{kinds.get(l.kind,l.kind)}} · {{l.state|label}}{% if l.seq %} · #{{l.seq}}{% endif %}{% if l.http %} · HTTP {{l.http}}{% endif %}{% if l.ms is defined and l.ms!=none %} · {{l.ms}} ms{% endif %}</span><small>{{l.at|dt}}</small></div>{% endfor %}</details>{% endif %}

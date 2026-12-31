@@ -1,0 +1,9 @@
+<section><h2>异常与恢复</h2>
+{% for i in alerts %}<div class="entry row"><div><span class="tag {{'ok' if i.closed else 'bad'}}">{{'已恢复' if i.closed else i.level}}</span>　<b>{{i.code}}</b><br><small>{{i.opened|dt}} 开始 · {{(i.closed or i.last)|dt}} {{'恢复' if i.closed else '最近发现'}}</small></div>
+{% if not i.closed %}{% if not i.seen %}{{action('ack',i.id,'标记已知')}}{% else %}已知 · 仍在跟踪{% endif %}{% endif %}</div>{% else %}暂无告警{% endfor %}</section>
+<section><h2>待人工核对</h2><p class="hint">请先核实微信与其他工具的实际结果。只有未领取且符合条件的轮次可重新投递，需再次确认。</p>
+{% for r in stalled %}<div class="entry row"><div><a href="/traces/{{r.id}}">{{r.id[:12]}} ↗</a>　{{r.state|label}}<br><small>{{r.at|dt}}　{{r.reason or ''}}</small></div>
+<div class="tools">{% if r.id in retryable %}{{action('retry',r.id,'重新投递')}}{% endif %}{% if r.reply and r.state=='uncertain' %}{{action('confirmed',r.id,'已收到完整回复')}}{% endif %}{{action('abandon',r.id,'放弃轮次')}}</div></div>{% else %}无待核对轮次{% endfor %}</section>
+<section><h2>管理操作记录</h2>{% for a in audit %}<div class="entry row"><small>{{a.at|dt}}</small>{{a.action}}　{{a.target[:12]}}</div>{% else %}暂无操作{% endfor %}</section>
+<section><h2>本机告警</h2><p class="muted">仅 macOS 支持桌面通知。未确认的严重故障持续 60 秒时向 Mac 提交通知，同一故障只通知一次。系统通知权限和专注模式会影响显示。</p>
+{% for x in notices %}<div class="entry row"><span>{{x.code}} · {{'恢复' if x.phase=='closed' else '告警'}}</span><small>{{x.at|dt}} · {{ {'pending':'待确认','submitted':'已提交系统','failed':'提交失败','unsupported':'平台不支持'}.get(x.result) }}</small></div>{% else %}暂无通知{% endfor %}</section>

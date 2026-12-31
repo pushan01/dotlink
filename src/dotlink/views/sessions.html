@@ -1,0 +1,9 @@
+<section><div class="row"><h2>当前会话 · #{{selected}}</h2>{% if bound %}{{action('new_session','','新建空白会话')}}{% endif %}</div>
+<p class="hint">新建后从空白短期上下文开始。原任务继续，历史保留，Dot 记忆不变。</p>
+<form class="tools" method="get"><input type="search" name="q" maxlength="64" placeholder="搜索名称或编号" aria-label="搜索名称或编号" value="{{search}}"><input type="hidden" name="archived" value="{{archived|int}}"><button>搜索</button><a href="/sessions{{'' if archived else '?archived=1'}}">{{'返回会话' if archived else '已归档'}} ↗</a></form>
+{% for x in topics %}<div class="entry"><div class="row"><b>#{{x.n}} · {{x.title or ('默认会话' if not x.n else '未命名会话')}}</b>{% if x.n==selected %}<span class="tag ok">使用中</span>{% endif %}<small>{{x.total or 0}} 轮 · 最近活动 {{x.recent|dt}}</small></div>
+<div class="tools"><a href="/messages?session={{x.n}}&view=chat">查看记录 ↗</a>
+{% if archived %}{{action('restore',x.n,'恢复')}}{% else %}
+{% if x.n!=selected %}{{action('switch_session',x.n,'切换')}}{% if x.n %}{{action('archive',x.n,'归档')}}{% endif %}{% endif %}
+<details><summary>命名</summary><form class="tools" action="/manage" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="rename"><input type="hidden" name="target" value="{{x.n}}"><input required name="title" value="{{x.title}}" maxlength="48" aria-label="会话名称"><button>核对名称</button></form></details>{% endif %}</div></div>
+{% else %}<p class="empty">没有匹配的会话</p>{% endfor %}</section>

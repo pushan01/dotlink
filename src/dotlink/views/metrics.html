@@ -1,0 +1,6 @@
+{% include "latency.html" %}
+<section><h2>最近 24 小时 · 每小时就绪分钟</h2>
+<p><b>{{report.ready_minutes}}</b> 分钟就绪　 ·　{{report.observed_minutes}} 分钟有采样　 ·　{{report.missing_minutes}} 分钟缺采</p>
+<div class="bars">{% for hour,n,ready,pending,blocked in bars %}<div title="{{hour}} 起，就绪 {{ready}} 分钟，缺采 {{60-n}} 分钟"><i style="height:{{ready/60*100}}%"></i><i class="off" style="height:{{(n-ready)/60*100}}%"></i></div>{% endfor %}</div>
+<div class="row"><small>{{bars[0][0]}}</small><small>绿色就绪 · 橙色未就绪 · 灰色缺采</small><small>现在</small></div>
+<details><summary>展开每小时数据</summary><div class="scroll"><table><tr><th>起始</th><th>就绪分钟</th><th>缺采分钟</th><th>积压峰值</th><th>阻塞峰值</th></tr>{% for hour,n,ready,pending,blocked in bars %}<tr><td>{{hour}}</td><td>{{ready}}</td><td>{{60-n}}</td><td>{{pending if n else '—'}}</td><td>{{blocked if n else '—'}}</td></tr>{% endfor %}</table></div></details></section>

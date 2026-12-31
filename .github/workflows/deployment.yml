@@ -1,0 +1,51 @@
+name: Deployment checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install '.[dev]' PyYAML jsonschema
+      - run: python -m pytest -q
+      - run: ruff check src tests deploy
+      - name: Check Render Blueprint
+        run: |
+          curl -fsSL --retry 2 https://render.com/schema/render.yaml.json -o "$RUNNER_TEMP/schema.json"
+          python -c 'import yaml,json,jsonschema,os; jsonschema.validate(yaml.safe_load(open("render.yaml")),json.load(open(os.environ["RUNNER_TEMP"]+"/schema.json")))'
+      - run: bash deploy/test-container.sh
+      - name: Build and check release files
+        run: |
+          python deploy/export.py --repo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          python deploy/check_release.py dist/*.zip
+          python -m build --wheel
+          (cd dist && sha256sum *.zip *.whl > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: dotlink-release
+          path: dist/
+          if-no-files-found: error
+  release:
+    needs: linux
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dotlink-release
+          path: dist
+      - name: Create draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "DotLink $GITHUB_REF_NAME" *.zip *.whl SHA256SUMS

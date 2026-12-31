@@ -1,0 +1,10 @@
+{% if not v.bound %}<section><a href="/wechat">扫码绑定本人微信 →</a></section>{% endif %}
+<div class="grid">
+{% for a,b,c in [('今日收到',today,'条本人消息'),('今日完成',done,'个今日创建的轮次'),('活跃轮次',v.active_turns|string ~ ' / ' ~ v.max_active_turns,'待分组 ' ~ v.pending ~ ' 条'),('连续就绪',report.trailing_ready_minutes,'分钟 · 微信与订阅')] %}
+<article><small>{{a}}</small><b class="num">{{b}}</b><small>{{c}}</small></article>{% endfor %}</div>
+<section><div class="row"><h2>通信状态</h2><a href="/metrics">24 小时统计 →</a></div>
+<div class="row"><p>最近轮询　{{v.last_poll|dt}}</p><p>订阅到期　{{v.expires|dt}}</p><p>数据库　{{'正常' if dbcheck and dbcheck[1] else '异常' if dbcheck else '待检查'}}</p></div>
+<progress max="1440" value="{{report.ready_minutes}}"></progress><small>近 24 小时就绪 {{report.ready_minutes}} 分钟　·　缺采 {{report.missing_minutes}} 分钟　·　超时未领取 {{v.unclaimed}} 条</small></section>
+{% if issues %}<section><div class="row"><h2>需要关注</h2><a href="/issues">异常中心 →</a></div>{% for i in issues %}<p><span class="tag bad">{{i.level}}</span>　{{i.code}}　<small>{{i.opened|dt}} 起</small></p>{% endfor %}</section>{% endif %}
+<section><div class="row"><h2>最近对话</h2><a href="/traces">全部链路 →</a></div>
+{% for t in recent %}<a class="row entry" href="/traces/{{t.id}}"><code>{{t.id[:10]}}</code><span>{{t.state|label}}</span><small>{{t.at|dt}}</small></a>{% else %}<p class="empty">暂无对话</p>{% endfor %}</section>

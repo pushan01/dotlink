@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+if [ -z "${DOTLINK_DATA_DIR:-}${DOTLINK_HOME:-}" ] && [ -d .local/data ]; then
+  export DOTLINK_HOME="$PWD/.local/data"
+fi
+if [ -z "${DOTLINK_PUBLIC_URL+x}" ] && [ -r .local/public-url ]; then
+  export DOTLINK_PUBLIC_URL="$(cat .local/public-url)"
+fi
+exec .venv/bin/python -m dotlink.cli "$@"

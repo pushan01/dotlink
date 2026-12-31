@@ -1,0 +1,8 @@
+{% if topic is defined %}<p class="hint">会话 #{{topic}} · <a href="/sessions">返回会话管理</a></p>{% endif %}
+<section>{% include 'filters.html' %}<p class="muted">新增主动文字加密保存 30 天，不参与正文搜索。图片不在后台加载。展开正文时暂停刷新。</p>
+{% for r in (rows|reverse if chat else rows) %}
+<div class="{{'bubble' if chat else 'entry'}} {{'mine' if chat and r.kind!='收到' else ''}}">
+<div class="row"><b>{{r.kind}}　<small>{{r.at|dt}}</small></b><span>{{r.state|label}}　{% if r.ref %}<a href="/traces/{{r.ref}}">追踪 ↗</a>{% endif %}</span></div>
+{% if r.body %}<details><summary>展开正文 · {{r.body|length}} 字符</summary><pre>{{r.body}}</pre></details>{% endif %}</div>
+{% else %}<p class="empty">没有匹配的消息</p>{% endfor %}
+{% include 'pager.html' %}</section>

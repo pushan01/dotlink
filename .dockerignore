@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!src/
+!src/dotlink/
+!src/dotlink/*.py
+!src/dotlink/views/
+!src/dotlink/views/*.html
+!src/dotlink/views/*.css
+!src/dotlink/views/*.js
+!deploy/
+!deploy/container.py
+!LICENSE

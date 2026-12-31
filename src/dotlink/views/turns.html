@@ -1,0 +1,8 @@
+<section><div class="row"><h2>并发 {{v.active_turns}} / {{v.max_active_turns}}</h2><small>等待依赖不占用名额</small></div>
+{% include 'filters.html' %}
+{% for r in rows %}<div class="entry"><div class="row"><a href="/traces/{{r.ref}}"><b>{{r.ref[:12]}} ↗</b></a><span>{{r.state|label}}　<small>{{r.at|dt}}</small></span></div>
+{% if r.lease and r.state=='processing' %}剩余租约 {{[0,r.lease-ts]|max}} 秒{% endif %}
+{% if r.reason %}<p class="muted">{{r.reason}}</p>{% endif %}
+{% for title,links in [('依赖',deps[r.ref]),('被依赖',reverse[r.ref])] %}{% if links %}<p>{{title}}　{% for id in links %}<a href="/traces/{{id}}">{{id[:10]}}</a>　{% endfor %}</p>{% endif %}{% endfor %}
+{% if updates[r.ref] %}<details><summary>进展气泡 · {{updates[r.ref]|length}}</summary>{% for event in updates[r.ref] %}<p>{{event.at|tm}} · {{event.state|label}}</p><pre>{{event.body}}</pre>{% endfor %}</details>{% endif %}
+</div>{% else %}<p class="empty">暂无匹配轮次</p>{% endfor %}{% include 'pager.html' %}</section>

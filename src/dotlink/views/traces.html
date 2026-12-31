@@ -1,0 +1,6 @@
+{% if item %}<section><a href="/traces">← 链路列表</a><h2>{{item.kind}} · {{item.state|label}}</h2><code>{{item.ref}}</code></section>
+{% include 'detail.html' %}
+{% else %}<section>{% include 'filters.html' %}
+<div class="scroll"><table><thead><tr><th>创建时间</th><th>编号</th><th>类型</th><th>状态</th><th>投递次数</th><th>进展尝试</th><th>原因</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{r.at|dt}}</td><td><a href="/traces/{{r.ref}}">{{r.ref[:12]}} ↗</a></td><td>{{r.kind}}</td><td>{{r.state|label}}</td><td>{{r.tries if r.tries!=none else '—'}}</td><td>{{r.bubbles if r.bubbles!=none else '—'}}</td><td>{{r.reason or '—'}}</td></tr>{% else %}<tr><td colspan="7" class="empty">没有匹配的链路</td></tr>{% endfor %}</tbody></table></div>
+{% include 'pager.html' %}</section>{% endif %}

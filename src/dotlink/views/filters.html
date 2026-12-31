@@ -1,0 +1,8 @@
+<form class="filters">
+{% if topic is defined %}<input type="hidden" name="session" value="{{topic}}">{% endif %}
+<input name="q" value="{{q}}" placeholder="{{'搜索正文或编号' if page=='messages' else '搜索编号'}}" maxlength="100">
+<select name="kind"><option value="">全部类型</option>{% for k in kinds %}<option {{'selected' if k==kind}}>{{k}}</option>{% endfor %}</select>
+<select name="state"><option value="">全部状态</option>{% for k,vv in states.items() %}<option value="{{k}}" {{'selected' if k==state}}>{{vv}}</option>{% endfor %}</select>
+<select name="days">{% for d in [0,1,7,30] %}<option value="{{d}}" {{'selected' if days==d}}>{{'近 '~d~' 天' if d else '全部时间'}}</option>{% endfor %}</select>
+{% if page=='messages' %}<select name="view"><option value="list">列表</option><option value="chat" {{'selected' if chat}}>对话</option></select>{% endif %}
+<button>筛选</button><a href="/{{page}}">重置</a></form>
