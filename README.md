@@ -2,7 +2,7 @@
 
 在微信里和自己的 Dot 对话。DotLink 通过微信 iLink 接收消息，用 MCP Events 通知 Dot 领取任务，再将回复送回原会话。每个实例只绑定一个人的一个微信账号。
 
-[快速部署](docs/cloud.md) · [Mac 安装](docs/deployment.md) · [使用指南](docs/guide.md) · [常见问题](docs/faq.md) · [English](docs/english.md)
+[Dot / WeDot 接入教程](docs/dot-instructions.md) · [快速部署](docs/cloud.md) · [Mac 安装](docs/deployment.md) · [使用指南](docs/guide.md) · [常见问题](docs/faq.md) · [English](docs/english.md)
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/pushan01/dotlink)
 
@@ -34,7 +34,7 @@ Render 模板使用付费 Web 服务和 1 GB 持久化磁盘。确认费用后�
 2. 运行 `docker compose up --build -d`。默认只向宿主机发布回环端口，数据保存在命名卷中。
 3. 未配置域名时打开 [本机管理页](http://127.0.0.1:8767/)，已配置域名时打开相应 HTTPS 地址。输入管理员密钥，进入「微信登录」扫码确认。
 4. 在 ChatGPT 添加自定义 MCP，填写公网 HTTPS 地址加 `/mcp`，在 DotLink 授权页确认权限。回环地址仅供本机访问。若走 Tunnel，请按[专用说明](docs/chatgpt-tunnel.md)选择隧道。
-5. 在「指令管理」复制[初始化指令](docs/dot-instructions.md)给主 Dot。确认「事件订阅」有效，再从微信发送一条测试消息，查看是否收到回复。
+5. 按 [Dot / WeDot 接入教程](docs/dot-instructions.md)把「现行版」初始化指令交给主 Dot。确认订阅有效，先做一次模拟投递，再用微信验证真实回复。
 
 **接入前提**　微信账号须可用 iLink，目标客户端须具备相应 MCP 工具、事件订阅和执行能力。只看到工具列表并不能确认微信消息会唤醒 WeDot。
 
